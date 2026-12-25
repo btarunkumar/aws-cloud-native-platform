@@ -1,0 +1,24 @@
+controller:
+  kind: deployment
+  replicaCount: 1
+
+  # Schedule NGINX controller on the data node
+  nodeSelector:
+    workload: data
+
+  # Register IngressClass named nginx
+  ingressClass:
+    name: nginx
+    create: true
+    setAsDefaultIngress: false
+
+  # Expose HTTP and HTTPS through K3s LoadBalancer
+  service:
+    create: true
+    type: LoadBalancer
+    externalTrafficPolicy: Local
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi

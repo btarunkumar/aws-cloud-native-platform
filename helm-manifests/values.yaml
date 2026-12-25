@@ -1,0 +1,295 @@
+
+# --------------------------------------------------
+# GLOBAL
+# --------------------------------------------------
+
+nameOverride: ""
+fullnameOverride: ""
+
+global:
+  imagePullSecrets: []
+# --------------------------------------------------
+# SERVICE ACCOUNT CONFIGURATION
+# --------------------------------------------------
+
+serviceAccount:
+  create: false
+  automount: true
+  annotations: {}
+  name: ""
+
+
+# --------------------------------------------------
+# BACKEND
+# --------------------------------------------------
+
+backend:
+  enabled: true
+
+  replicaCount: 2
+
+  image:
+    repository: btarunkumar/node-react-backend
+    tag: v1.0
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 5000
+    targetPort: 5000
+
+  configMapName: app-config
+  secretName: app-secrets
+
+  nodeSelector:
+    workload: application
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # Health checks
+  probes:
+    startup:
+      enabled: true
+      periodSeconds: 5
+      timeoutSeconds: 2
+      failureThreshold: 30
+
+    readiness:
+      enabled: true
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+    liveness:
+      enabled: true
+      periodSeconds: 20
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+
+# --------------------------------------------------
+# FRONTEND
+# --------------------------------------------------
+
+frontend:
+  enabled: true
+
+  replicaCount: 2
+
+  image:
+    repository: btarunkumar/node-react-frontend
+    tag: v1.0
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 80
+
+  nodeSelector:
+    workload: application
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+  # Health checks
+  probes:
+    startup:
+      enabled: true
+      periodSeconds: 5
+      timeoutSeconds: 2
+      failureThreshold: 30
+
+    readiness:
+      enabled: true
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+    liveness:
+      enabled: true
+      periodSeconds: 20
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+
+# --------------------------------------------------
+# CONFIGMAP
+# --------------------------------------------------
+
+configMap:
+  create: true
+  name: app-config
+
+  data:
+    DB_HOST: postgres
+    DB_NAME: appdb
+    DB_PORT: "5432"
+    DB_USER: appuser
+    NODE_ENV: production
+    PORT: "5000"
+    REDIS_URL: redis://redis:6379
+
+# --------------------------------------------------
+# Secret configuration
+# --------------------------------------------------
+
+secrets:
+  create: false
+  name: app-secrets
+  dbPassword: ""
+
+# --------------------------------------------------
+# POSTGRESQL
+# --------------------------------------------------
+
+postgres:
+  enabled: true
+
+  image:
+    repository: postgres
+    tag: "17-alpine"
+
+  service:
+    port: 5432
+
+  database:
+    name: appdb
+    user: appuser
+
+  nodeSelector:
+    workload: data
+
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    accessModes:
+      - ReadWriteOnce
+    size: 5Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+
+  # Health checks
+  probes:
+    startup:
+      enabled: true
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30
+
+    readiness:
+      enabled: true
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+    liveness:
+      enabled: true
+      periodSeconds: 20
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+
+# --------------------------------------------------
+# REDIS
+# --------------------------------------------------
+
+redis:
+  enabled: true
+
+  image:
+    repository: redis
+    tag: "7-alpine"
+
+  service:
+    port: 6379
+
+  nodeSelector:
+    workload: data
+
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    accessModes:
+      - ReadWriteOnce
+    size: 2Gi
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  # Health checks
+  probes:
+    startup:
+      enabled: true
+      periodSeconds: 5
+      timeoutSeconds: 2
+      failureThreshold: 30
+
+    readiness:
+      enabled: true
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+    liveness:
+      enabled: true
+      periodSeconds: 20
+      timeoutSeconds: 2
+      failureThreshold: 3
+
+
+# --------------------------------------------------
+# INGRESS CONFIGURATION
+# --------------------------------------------------
+
+ingress:
+  enabled: true
+
+  className: nginx
+
+  host: helm-node-react-app.golearning.site
+
+  annotations:
+    acme.cert-manager.io/http01-edit-in-place: "true"
+
+  tls:
+    enabled: true
+    secretName: helm-node-react-platform-tls
+
+
+# --------------------------------------------------
+# CERT-MANAGER CONFIGURATION
+# --------------------------------------------------
+
+certManager:
+  email: btarunkumar1033@gmail.com
+
+  server: https://acme-v02.api.letsencrypt.org/directory
+
+  clusterIssuer:
+    enabled: true
+    name: node-react-platform-letsencrypt-prod
+    privateKeySecretName: node-react-platform-letsencrypt-prod-account-key
+

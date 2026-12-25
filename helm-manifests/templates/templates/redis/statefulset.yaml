@@ -1,0 +1,101 @@
+
+{{- if .Values.redis.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  labels:
+    {{- include "node-react-platform.labels" . | nindent 4 }}
+    {{- include "node-react-platform.componentLabels" (dict "component" "redis" "root" .) | nindent 4 }}
+
+spec:
+  serviceName: redis
+  replicas: 1
+
+  selector:
+    matchLabels:
+      {{- include "node-react-platform.componentLabels" (dict "component" "redis" "root" .) | nindent 6 }}
+
+  template:
+    metadata:
+      labels:
+        {{- include "node-react-platform.componentLabels" (dict "component" "redis" "root" .) | nindent 8 }}
+
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.redis.nodeSelector | nindent 8 }}
+
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - redis-server
+            - --appendonly
+            - "yes"
+
+          ports:
+            - name: redis
+              containerPort: {{ .Values.redis.service.port }}
+              protocol: TCP
+
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+
+          {{- with .Values.redis.probes.startup }}
+          {{- if .enabled }}
+          startupProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            periodSeconds: {{ .periodSeconds }}
+            timeoutSeconds: {{ .timeoutSeconds }}
+            failureThreshold: {{ .failureThreshold }}
+          {{- end }}
+          {{- end }}
+
+          {{- with .Values.redis.probes.readiness }}
+          {{- if .enabled }}
+          readinessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            periodSeconds: {{ .periodSeconds }}
+            timeoutSeconds: {{ .timeoutSeconds }}
+            failureThreshold: {{ .failureThreshold }}
+          {{- end }}
+          {{- end }}
+
+          {{- with .Values.redis.probes.liveness }}
+          {{- if .enabled }}
+          livenessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            periodSeconds: {{ .periodSeconds }}
+            timeoutSeconds: {{ .timeoutSeconds }}
+            failureThreshold: {{ .failureThreshold }}
+          {{- end }}
+          {{- end }}
+
+  {{- if .Values.redis.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+      spec:
+        accessModes:
+          {{- toYaml .Values.redis.persistence.accessModes | nindent 10 }}
+        storageClassName: {{ .Values.redis.persistence.storageClassName }}
+        resources:
+          requests:
+            storage: {{ .Values.redis.persistence.size }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,7 @@
+
+global:
+  nodeSelector:
+    workload: data
+
+crds:
+  enabled: true

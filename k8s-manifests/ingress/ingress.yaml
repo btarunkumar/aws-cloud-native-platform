@@ -1,0 +1,33 @@
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: node-react-platform
+  namespace: node-react-platform
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    acme.cert-manager.io/http01-edit-in-place: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - node-react-app.golearning.site
+      secretName: node-react-platform-tls
+  rules:
+    - host: node-react-app.golearning.site
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 5000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

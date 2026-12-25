@@ -1,0 +1,23 @@
+{{- if .Values.frontend.enabled }}
+
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: frontend
+  labels:
+    {{- include "node-react-platform.labels" . | nindent 4 }}
+
+spec:
+  type: {{ .Values.frontend.service.type }}
+
+  selector:
+    {{- include "node-react-platform.componentLabels" (dict "component" "frontend" "root" .) | nindent 4 }}
+
+  ports:
+    - name: http
+      port: {{ .Values.frontend.service.port }}
+      targetPort: {{ .Values.frontend.service.targetPort }}
+      protocol: TCP
+
+{{- end }}
